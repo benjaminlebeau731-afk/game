@@ -1,664 +1,214 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neon Runner — Raytrace-Like Graphics Upgrade</title>
-  <style>
-    :root {
-      --bg-0: #030712;
-      --bg-1: #091827;
-      --cyan: #72ecff;
-      --cyan-strong: #00f5ff;
-      --pink: #ff5ad9;
-      --green: #96ffcc;
-      --text: #dfeeff;
-    }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 18%, #0b1830 0%, #050b16 40%, #02070d 100%);
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      color: var(--text);
-      user-select: none;
-    }
-
-    body {
-      position: relative;
-    }
-
-    canvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      display: block;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    #ui {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    #crosshair {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 12px;
-      height: 12px;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      background: rgba(255,255,255,0.9);
-      box-shadow: 0 0 0 1px rgba(0,0,0,0.8), 0 0 16px rgba(255,255,255,0.7);
-    }
-
-    #crosshair::before,
-    #crosshair::after {
-      content: "";
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(0,0,0,0.7);
-    }
-
-    #crosshair::before {
-      width: 1px; height: 22px;
-    }
-
-    #crosshair::after {
-      width: 22px; height: 1px;
-    }
-
-    #hud {
-      position: absolute;
-      left: 22px;
-      bottom: 24px;
-      padding: 14px 18px;
-      border: 1px solid rgba(100, 226, 255, 0.4);
-      background: rgba(8, 15, 28, 0.42);
-      border-radius: 10px;
-      box-shadow: 0 18px 30px rgba(0, 0, 0, 0.28);
-      backdrop-filter: blur(4px);
-      pointer-events: none;
-    }
-
-    #hud-label {
-      font-size: 11px;
-      letter-spacing: 0.22rem;
-      color: #a9d8f6;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-      opacity: 0.9;
-    }
-
-    #speed-bar-container {
-      width: 220px;
-      height: 10px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(110, 200, 255, 0.25);
-      border-radius: 999px;
-      overflow: hidden;
-      box-shadow: inset 0 0 12px rgba(0,0,0,0.4);
-    }
-
-    #speed-bar {
-      width: 0%;
-      height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(90deg, #7ef9ff 0%, #42d1ff 40%, #b177ff 100%);
-      box-shadow: 0 0 14px rgba(87, 252, 255, 0.8);
-      transition: width 0.12s linear;
-    }
-
-    #score {
-      position: absolute;
-      right: 24px;
-      top: 16px;
-      text-align: right;
-      font-family: "Courier New", monospace;
-      display: none;
-      pointer-events: none;
-    }
-
-    #score-value {
-      font-size: 38px;
-      color: #ffe45d;
-      font-weight: 900;
-      text-shadow: 0 0 10px rgba(255, 228, 90, 0.5);
-    }
-
-    #mission {
-      margin-top: 6px;
-      color: orange;
-      font-size: 18px;
-      letter-spacing: 0.08rem;
-      text-transform: uppercase;
-      font-weight: 800;
-      text-shadow: 0 0 12px rgba(255, 164, 0, 0.6);
-    }
-
-    #menu {
-      position: fixed;
-      inset: 0;
-      z-index: 5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(2, 5, 12, 0.72);
-      backdrop-filter: blur(4px);
-    }
-
-    .panel {
-      width: min(620px, calc(100vw - 32px));
-      padding: 30px 28px;
-      border-radius: 20px;
-      border: 1px solid rgba(121, 223, 255, 0.25);
-      background: linear-gradient(180deg, rgba(8, 18, 30, 0.78), rgba(5, 10, 20, 0.9));
-      box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 36px rgba(0, 150, 255, 0.12);
-      text-align: center;
-    }
-
-    .brand {
-      margin: 0 0 18px;
-      font-size: clamp(42px, 7vw, 72px);
-      letter-spacing: 0.22em;
-      color: #dffcff;
-      text-transform: uppercase;
-      text-shadow: 0 0 20px rgba(123, 238, 255, 0.75), 0 0 42px rgba(61, 190, 255, 0.45);
-    }
-
-    .btns {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: center;
-    }
-
-    button {
-      width: min(100%, 420px);
-      border: 1px solid rgba(123, 238, 255, 0.8);
-      background: rgba(15, 32, 48, 0.55);
-      color: white;
-      font-size: 18px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      padding: 14px 18px;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
-    }
-
-    button:hover {
-      transform: translateY(-1px);
-      background: rgba(28, 57, 79, 0.9);
-      box-shadow: 0 0 18px rgba(91, 239, 255, 0.25);
-    }
-
-    .pink {
-      border-color: rgba(255, 90, 217, 0.85);
-      box-shadow: 0 0 12px rgba(255, 90, 217, 0.18);
-    }
-
-    .small {
-      font-size: 12px;
-      letter-spacing: 0.17em;
-      color: rgba(220, 234, 255, 0.7);
-      margin-top: 18px;
-    }
-
-    #mini-toast {
-      position: absolute;
-      left: 50%;
-      top: 18%;
-      transform: translateX(-50%);
-      font-weight: 900;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      font-size: 24px;
-      opacity: 0;
-      color: #ff5c7c;
-      transition: opacity 0.35s ease;
-      text-shadow: 0 0 16px rgba(255, 92, 124, 0.7);
-      pointer-events: none;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realistic FPV Parkour Sandbox - Babylon.js</title>
+    <style>
+        html, body {
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #111;
+            font-family: sans-serif;
+        }
+        #renderCanvas {
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            display: block;
+        }
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            text-shadow: 1px 1px 3px black;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            opacity: 0.7;
+            z-index: 10;
+        }
+    </style>
+    <!-- Load Complete Babylon.js Engine & Loaders via CDN -->
+    <script src="https://babylonjs.com"></script>
+    <script src="https://babylonjs.com"></script>
+    <!-- Load Havok Physics WebAssembly Binary wrapper -->
+    <script src="https://babylonjs.com"></script>
 </head>
 <body>
-  <div id="ui">
+
+    <div id="ui-overlay">
+        <h1>Parkour Sandbox</h1>
+        <p>1. Click screen to lock mouse look.</p>
+        <p>2. Use <strong>WASD</strong> to move, <strong>Spacebar</strong> to jump.</p>
+    </div>
     <div id="crosshair"></div>
-    <div id="hud">
-      <div id="hud-label">Momentum</div>
-      <div id="speed-bar-container"><div id="speed-bar"></div></div>
-    </div>
-    <div id="score">
-      <div>SCORE: <span id="score-value">0</span></div>
-      <div id="mission">Locate Package</div>
-    </div>
-    <div id="mini-toast">You Fell!</div>
-  </div>
+    <canvas id="renderCanvas"></canvas>
 
-  <div id="menu">
-    <div class="panel">
-      <h1 class="brand">Neon Runner</h1>
-      <div class="btns">
-        <button onclick="startGame('standard')">Realistic City</button>
-        <button onclick="startGame('classic')" class="pink">Classic Neon Mode</button>
-        <button onclick="startGame('pure')">Pure Parkour</button>
-      </div>
-      <div class="small">Enhanced graphics mode enabled</div>
-    </div>
-  </div>
+    <script>
+        window.addEventListener('DOMContentLoaded', async () => {
+            const canvas = document.getElementById("renderCanvas");
+            const engine = new BABYLON.Engine(canvas, true, { stencil: true });
+            
+            const createScene = async function () {
+                const scene = new BABYLON.Scene(engine);
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js"></script>
+                // 1. INITIALIZE HAVOK PHYSICS
+                // We use the global HavokPhysics initializer loaded from the script tag
+                const hkwb = await HavokPhysics();
+                const physicsPlugin = new BABYLON.HavokPlugin(true, hkwb);
+                scene.enablePhysics(new BABYLON.Vector3(0, -15.0, 0), physicsPlugin);
 
-  <script>
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050b16);
-    scene.fog = new THREE.Fog(0x050b16, 40, 500);
+                // 2. ENVIRONMENT LIGHTING (No external assets required)
+                // Use a built-in skybox helper to generate lighting & avoid blank screens
+                const environment = scene.createDefaultEnvironment({
+                    createSkybox: true,
+                    skyboxSize: 150,
+                    skyboxColor: new BABYLON.Color3(0.1, 0.15, 0.24), // Dark blue horizon tint
+                    createGround: false
+                });
 
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 2000);
-    camera.position.set(0, 24, 60);
-    camera.rotation.order = 'YXZ';
+                // Directional sun light for casting casting crisp shadows
+                const sunLight = new BABYLON.DirectionalLight("sunLight", new BABYLON.Vector3(-1, -2, -1), scene);
+                sunLight.position = new BABYLON.Vector3(20, 40, 20);
+                sunLight.intensity = 2.0;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    document.body.appendChild(renderer.domElement);
+                // Configure smooth shadows
+                const shadowGenerator = new BABYLON.ShadowGenerator(1024, sunLight);
+                shadowGenerator.useBlurExponentialShadowMap = true;
+                shadowGenerator.blurKernel = 16;
 
-    // Atmosphere / sky
-    const skyGroup = new THREE.Group();
-    scene.add(skyGroup);
+                // 3. HIGH-REALISM PBR MATERIALS
+                // Matte Concrete Material for structures
+                const obstacleMat = new BABYLON.PBRMaterial("obstacleMat", scene);
+                obstacleMat.roughness = 0.6;
+                obstacleMat.metallic = 0.1;
+                obstacleMat.albedoColor = new BABYLON.Color3(0.35, 0.35, 0.35);
 
-    const skySphere = new THREE.Mesh(
-      new THREE.SphereGeometry(1400, 64, 64),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        uniforms: {
-          topColor: { value: new THREE.Color(0x0a1634) },
-          bottomColor: { value: new THREE.Color(0x030712) }
-        },
-        vertexShader: `
-          varying vec3 vWorldPosition;
-          void main() {
-            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-            vWorldPosition = worldPosition.xyz;
-            gl_Position = projectionMatrix * viewMatrix * worldPosition;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 topColor;
-          uniform vec3 bottomColor;
-          varying vec3 vWorldPosition;
-          void main() {
-            float h = normalize(vWorldPosition).y;
-            float mixAmount = smoothstep(-0.2, 0.9, h);
-            vec3 color = mix(bottomColor, topColor, mixAmount);
-            gl_FragColor = vec4(color, 1.0);
-          }
-        `
-      })
-    );
-    skyGroup.add(skySphere);
+                // Metallic Mirror Floor Material
+                const floorMat = new BABYLON.PBRMaterial("floorMat", scene);
+                floorMat.albedoColor = new BABYLON.Color3(0.08, 0.08, 0.08);
+                floorMat.metallic = 0.95;
+                floorMat.roughness = 0.12; 
 
-    const sunGlow = new THREE.Mesh(
-      new THREE.SphereGeometry(18, 32, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffd7aa, transparent: true, opacity: 0.16 })
-    );
-    sunGlow.position.set(-180, 210, -220);
-    skyGroup.add(sunGlow);
+                // Create real-time reflection map layer
+                const mirrorTexture = new BABYLON.MirrorTexture("mirror", 512, scene, true);
+                mirrorTexture.mirrorPlane = new BABYLON.Plane(0, -1, 0, 0);
+                mirrorTexture.level = 0.5; // Blend ratio
+                floorMat.reflectionTexture = mirrorTexture;
 
-    const hemi = new THREE.HemisphereLight(0xcfeaff, 0x111a22, 0.9);
-    scene.add(hemi);
+                // 4. GENERATE THE OBSTACLE COURSE
+                // Mirror Ground plane mesh
+                const ground = BABYLON.MeshBuilder.CreateGround("ground", { width: 100, height: 100 }, scene);
+                ground.material = floorMat;
+                ground.receiveShadows = true;
+                new BABYLON.PhysicsAggregate(ground, BABYLON.PhysicsShapeType.BOX, { mass: 0, friction: 0.8 }, scene);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.6);
-    dirLight.position.set(180, 220, 120);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
-    dirLight.shadow.camera.left = -400;
-    dirLight.shadow.camera.right = 400;
-    dirLight.shadow.camera.top = 400;
-    dirLight.shadow.camera.bottom = -400;
-    dirLight.shadow.bias = -0.0004;
-    dirLight.shadow.radius = 4;
-    scene.add(dirLight);
+                // Parkour blocks properties array
+                const blocks = [
+                    { w: 4, h: 2, d: 8, x: 0, y: 1, z: 10 },
+                    { w: 4, h: 4, d: 6, x: -6, y: 2, z: 18 },
+                    { w: 5, h: 6, d: 5, x: 0, y: 3, z: 28 },
+                    { w: 8, h: 1, d: 8, x: 10, y: 0.5, z: 15 },
+                    { w: 4, h: 8, d: 4, x: 8, y: 4, z: 28 }
+                ];
 
-    const rimLight = new THREE.DirectionalLight(0x7be9ff, 0.8);
-    rimLight.position.set(-180, 120, -120);
-    scene.add(rimLight);
+                blocks.forEach((data, index) => {
+                    const box = BABYLON.MeshBuilder.CreateBox(`box_${index}`, { width: data.w, height: data.h, depth: data.d }, scene);
+                    box.position.set(data.x, data.y, data.z);
+                    box.material = obstacleMat;
+                    
+                    shadowGenerator.addShadowCaster(box);
+                    box.receiveShadows = true;
+                    mirrorTexture.renderList.push(box); // Make this item show in floor reflection
 
-    const ambientLight = new THREE.AmbientLight(0x7f9ac7, 0.5);
-    scene.add(ambientLight);
+                    // Collidable static physics body
+                    new BABYLON.PhysicsAggregate(box, BABYLON.PhysicsShapeType.BOX, { mass: 0, friction: 0.5 }, scene);
+                });
 
-    const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new THREE.Scene(), 0.04).texture;
+                // 5. FIRST-PERSON CAMERA & CHARACTER
+                // Invisible physical bounding capsule container
+                const playerBody = BABYLON.MeshBuilder.CreateCapsule("playerBody", { height: 2.0, radius: 0.4 }, scene);
+                playerBody.position.set(0, 3, 0);
+                playerBody.visibility = 0; // Hide it from view
 
-    const composer = new THREE.EffectComposer(renderer);
-    const renderPass = new THREE.RenderPass(scene, camera);
-    composer.addPass(renderPass);
+                const playerPhysics = new BABYLON.PhysicsAggregate(
+                    playerBody, 
+                    BABYLON.PhysicsShapeType.CAPSULE, 
+                    { mass: 75, friction: 0.1, restitution: 0 }, 
+                    scene
+                );
+                playerPhysics.body.setMassProperties({ inertia: new BABYLON.Vector3(0, 0, 0) });
 
-    const ssaoPass = new THREE.SSAOPass(scene, camera, window.innerWidth, window.innerHeight);
-    ssaoPass.kernelRadius = 18;
-    ssaoPass.radius = 0.75;
-    ssaoPass.aoClamp = 0.5;
-    ssaoPass.minDistance = 0.015;
-    ssaoPass.maxDistance = 0.5;
-    ssaoPass.output = THREE.SSAOPass.OUTPUT.Default;
-    composer.addPass(ssaoPass);
+                // Attach FPS camera to the head position inside the capsule
+                const camera = new BABYLON.UniversalCamera("fpvCamera", new BABYLON.Vector3(0, 0.7, 0), scene);
+                camera.parent = playerBody;
+                camera.attachControl(canvas, true);
 
-    const bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.1, 0.5, 0.9);
-    bloomPass.threshold = 0.09;
-    bloomPass.strength = 1.0;
-    bloomPass.radius = 0.75;
-    composer.addPass(bloomPass);
+                // Map standard keyboard movement
+                camera.keysUp =;    // W
+                camera.keysLeft =;  // A
+                camera.keysDown =;  // S
+                camera.keysRight =; // D
+                camera.angularSensibility = 1200; // Mouse sensitivity look speed
 
-    const copyPass = new THREE.ShaderPass(THREE.CopyShader);
-    copyPass.renderToScreen = true;
-    composer.addPass(copyPass);
+                // Lock pointer control context on click
+                canvas.addEventListener("click", () => {
+                    canvas.requestPointerLock();
+                });
 
-    const worldObjects = [];
-    const neonObjects = [];
+                // 6. PARKOUR MOVEMENT HANDLING (JUMP PHYSICS)
+                let isGrounded = true;
 
-    const matGround = new THREE.MeshStandardMaterial({ color: 0x0d1720, roughness: 0.95, metalness: 0.08 });
-    const matConcrete = new THREE.MeshStandardMaterial({ color: 0x364b5d, roughness: 0.72, metalness: 0.15 });
-    const matGlass = new THREE.MeshPhysicalMaterial({
-      color: 0x1d3a4d,
-      emissive: 0x0c1d2b,
-      roughness: 0.14,
-      metalness: 0.35,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
-      reflectivity: 0.85,
-      envMapIntensity: 1.6,
-      transparent: true,
-      opacity: 0.95
-    });
-    const matSteel = new THREE.MeshStandardMaterial({ color: 0x2d3d4f, roughness: 0.42, metalness: 0.82 });
-    const matPipe = new THREE.MeshStandardMaterial({ color: 0x2b3f52, roughness: 0.25, metalness: 0.75 });
-    const matNeon = new THREE.MeshStandardMaterial({ color: 0x61f4ff, emissive: 0x4ae9ff, emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.1 });
-    const matPink = new THREE.MeshStandardMaterial({ color: 0xff69d9, emissive: 0xff68d5, emissiveIntensity: 1.5, roughness: 0.25, metalness: 0.12 });
-    const matJumpPad = new THREE.MeshStandardMaterial({ color: 0x7ef9ff, emissive: 0x18d5ff, emissiveIntensity: 1.4, roughness: 0.1 });
+                scene.onBeforeRenderObservable.add(() => {
+                    // Cast a thin ray downward from player capsule base to confirm floor grounding
+                    const origin = playerBody.position.clone();
+                    origin.y -= 1.0; 
+                    const direction = new BABYLON.Vector3(0, -1, 0);
+                    const ray = new BABYLON.Ray(origin, direction, 0.2);
+                    
+                    const hitInfo = scene.pickWithRay(ray);
+                    isGrounded = hitInfo.hit;
+                });
 
-    function addBlock(x, y, z, sx, sy, sz, mat = matConcrete, neon = false) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      scene.add(mesh);
-      worldObjects.push(mesh);
+                // Jump interaction tracking via ActionManager
+                scene.actionManager = new BABYLON.ActionManager(scene);
+                scene.actionManager.registerAction(
+                    new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnKeyDownTrigger, function (evt) {
+                        if (evt.sourceEvent.keyCode === 32 && isGrounded) { // Spacebar key check
+                            // Push the player straight upwards instantly
+                            playerPhysics.body.applyImpulse(new BABYLON.Vector3(0, 400, 0), playerBody.position);
+                        }
+                    })
+                );
 
-      if (neon) {
-        const outline = new THREE.LineSegments(
-          new THREE.EdgesGeometry(new THREE.BoxGeometry(sx, sy, sz)),
-          new THREE.LineBasicMaterial({ color: 0x7fe9ff })
-        );
-        outline.position.copy(mesh.position);
-        scene.add(outline);
-        neonObjects.push(outline);
-      }
+                return scene;
+            };
 
-      return mesh;
-    }
+            const scene = await createScene();
 
-    function addPipe(x, y, z, height) {
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, height, 16), matPipe);
-      pipe.position.set(x, y, z);
-      pipe.rotation.z = Math.PI / 2;
-      pipe.castShadow = true;
-      pipe.receiveShadow = true;
-      scene.add(pipe);
-      worldObjects.push(pipe);
-      return pipe;
-    }
+            engine.runRenderLoop(() => {
+                scene.render();
+            });
 
-    function addMarker(x, y, z, color = 0x00ffff) {
-      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(4, 0), new THREE.MeshStandardMaterial({
-        color: color,
-        emissive: color,
-        emissiveIntensity: 1.6,
-        metalness: 0.2,
-        roughness: 0.3
-      }));
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      scene.add(mesh);
-      neonObjects.push(mesh);
-      return mesh;
-    }
-
-    function makeCity() {
-      for (const o of worldObjects) scene.remove(o);
-      for (const o of neonObjects) scene.remove(o);
-      worldObjects.length = 0;
-      neonObjects.length = 0;
-
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), matGround);
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.y = -2;
-      ground.receiveShadow = true;
-      scene.add(ground);
-      worldObjects.push(ground);
-
-      const gridSize = 110;
-      for (let x = -360; x <= 360; x += gridSize) {
-        for (let z = -360; z <= 360; z += gridSize) {
-          const w = 28 + Math.random() * 34;
-          const d = 28 + Math.random() * 34;
-          const h = 40 + Math.random() * 210;
-          const mat = Math.random() > 0.7 ? matGlass : Math.random() > 0.4 ? matConcrete : matSteel;
-          addBlock(x + (Math.random() - 0.5) * 20, h / 2 - 2, z + (Math.random() - 0.5) * 20, w, h, d, mat, true);
-          if (Math.random() > 0.7) {
-            addPipe(x + w * 0.4, 10, z + d * 0.3, h * 0.6);
-            addPipe(x - w * 0.35, 12, z - d * 0.25, h * 0.7);
-          }
-          if (Math.random() > 0.75) {
-            addMarker(x + (Math.random() - 0.5) * 12, h + 12, z + (Math.random() - 0.5) * 12, Math.random() > 0.5 ? 0x00ffff : 0xff5ad9);
-          }
-        }
-      }
-
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(26, 26, 2, 30), matJumpPad);
-      pad.position.set(0, 2, 0);
-      pad.receiveShadow = true;
-      pad.castShadow = true;
-      scene.add(pad);
-      worldObjects.push(pad);
-
-      // marker to chase
-      const target = addMarker(0, 80, 180, 0x00ffff);
-      target.scale.set(1.2, 1.2, 1.2);
-    }
-
-    makeCity();
-
-    // Player state
-    const player = {
-      pos: new THREE.Vector3(0, 22, 50),
-      vel: new THREE.Vector3(),
-      yaw: 0,
-      pitch: -0.35,
-      speed: 30,
-      sprint: 1,
-      onGround: true,
-      height: 1.8,
-      radius: 0.7,
-      mouseLocked: false,
-      score: 0
-    };
-
-    const keys = {
-      forward: false,
-      backward: false,
-      left: false,
-      right: false,
-      sprint: false,
-      jump: false
-    };
-
-    const menu = document.getElementById('menu');
-    const hud = document.getElementById('hud');
-    const scoreNode = document.getElementById('score');
-    const speedBar = document.getElementById('speed-bar');
-    const toast = document.getElementById('mini-toast');
-
-    function startGame(mode) {
-      menu.style.display = 'none';
-      hud.style.display = 'block';
-      scoreNode.style.display = 'block';
-      document.body.requestPointerLock();
-      player.pos.set(0, 22, 50);
-      player.vel.set(0, 0, 0);
-      player.mouseLocked = true;
-      if (mode === 'classic') {
-        scene.fog = new THREE.Fog(0x050510, 12, 360);
-        dirLight.intensity = 0.9;
-        bloomPass.strength = 1.4;
-      } else {
-        scene.fog = new THREE.Fog(0x050b16, 36, 520);
-        dirLight.intensity = 1.6;
-        bloomPass.strength = 1.0;
-      }
-    }
-
-    function showToast(msg) {
-      toast.textContent = msg;
-      toast.style.opacity = '1';
-      clearTimeout(showToast.timeout);
-      showToast.timeout = setTimeout(() => {
-        toast.style.opacity = '0';
-      }, 1200);
-    }
-
-    document.addEventListener('pointerlockchange', () => {
-      player.mouseLocked = document.pointerLockElement === document.body;
-    });
-
-    document.addEventListener('mousemove', (event) => {
-      if (!player.mouseLocked) return;
-      player.yaw -= event.movementX * 0.0022;
-      player.pitch -= event.movementY * 0.0018;
-      player.pitch = THREE.MathUtils.clamp(player.pitch, -1.35, 1.35);
-    });
-
-    document.addEventListener('keydown', (event) => {
-      switch (event.code) {
-        case 'KeyW': keys.forward = true; break;
-        case 'KeyS': keys.backward = true; break;
-        case 'KeyA': keys.left = true; break;
-        case 'KeyD': keys.right = true; break;
-        case 'ShiftLeft': keys.sprint = true; break;
-        case 'Space': if (player.onGround) { player.vel.y = 14; player.onGround = false; } break;
-        case 'KeyR': player.pos.set(0, 22, 50); break;
-      }
-    });
-
-    document.addEventListener('keyup', (event) => {
-      switch (event.code) {
-        case 'KeyW': keys.forward = false; break;
-        case 'KeyS': keys.backward = false; break;
-        case 'KeyA': keys.left = false; break;
-        case 'KeyD': keys.right = false; break;
-        case 'ShiftLeft': keys.sprint = false; break;
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      composer.setSize(window.innerWidth, window.innerHeight);
-      ssaoPass.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    function updatePlayer(dt) {
-      const moveX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      const moveZ = (keys.forward ? 1 : 0) - (keys.backward ? 1 : 0);
-
-      const forward = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
-      const right = new THREE.Vector3(forward.z, 0, -forward.x);
-
-      const dir = new THREE.Vector3();
-      dir.addScaledVector(forward, moveZ);
-      dir.addScaledVector(right, moveX);
-
-      if (dir.lengthSq() > 0) dir.normalize();
-
-      const runSpeed = keys.sprint ? 46 : 28;
-      player.vel.x = THREE.MathUtils.lerp(player.vel.x, dir.x * runSpeed, 0.12);
-      player.vel.z = THREE.MathUtils.lerp(player.vel.z, dir.z * runSpeed, 0.12);
-
-      player.vel.y -= 42 * dt;
-      player.pos.addScaledVector(player.vel, dt);
-
-      if (player.pos.y < 2) {
-        player.pos.y = 2;
-        player.vel.y = 0;
-        player.onGround = true;
-      }
-
-      const speed = Math.hypot(player.vel.x, player.vel.z);
-      speedBar.style.width = `${Math.min(100, speed / 55 * 100)}%`;
-
-      camera.position.copy(player.pos);
-      const lookTarget = new THREE.Vector3(
-        player.pos.x + Math.sin(player.yaw) * Math.cos(player.pitch),
-        player.pos.y + Math.sin(player.pitch) + 1.5,
-        player.pos.z + Math.cos(player.yaw) * Math.cos(player.pitch)
-      );
-      camera.lookAt(lookTarget);
-    }
-
-    // small pulsing animation of neon markers
-    let pulseTick = 0;
-    function animateNeon(dt) {
-      pulseTick += dt;
-      for (const obj of neonObjects) {
-        if (obj.material && obj.material.emissive) {
-          const intensity = 1 + Math.sin(pulseTick * 4 + obj.position.x * 0.1) * 0.4;
-          obj.material.emissiveIntensity = intensity;
-        }
-      }
-    }
-
-    function animate() {
-      const now = performance.now();
-      const dt = Math.min(0.033, (now - (animate.last || now)) / 1000);
-      animate.last = now;
-
-      updatePlayer(dt);
-      animateNeon(dt);
-
-      // sky drift for more cinematic motion
-      skySphere.rotation.y += dt * 0.02;
-      skyGroup.rotation.y = Math.sin(now * 0.00012) * 0.05;
-
-      composer.render();
-      requestAnimationFrame(animate);
-    }
-
-    animate();
-  </script>
+            window.addEventListener("resize", () => {
+                engine.resize();
+            });
+        });
+    </script>
 </body>
 </html>
