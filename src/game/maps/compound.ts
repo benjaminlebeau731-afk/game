@@ -1,0 +1,43 @@
+import type { MapDef } from "./types";
+
+/** The original IRON DUST compound (desert supply depot). Built by World.buildCompound(). */
+export const compound: MapDef = {
+  id: "compound",
+  name: "Iron Dust Compound",
+  tag: "Desert supply depot",
+  desc: "The original walled depot: shipping-container yards, a brick warehouse, bunkers and watch towers. Tight lanes, strong cover, explosive barrels.",
+  half: 60,
+  size: "120 × 120 m",
+  features: ["Container yards", "Warehouse interior", "Explosive barrels", "4 watch towers"],
+  palette: ["#e7c88e", "#b98f5c", "#ffb347"],
+  spawn: { x: 0, z: 52, yaw: 0 },
+  duel: [
+    { x: 0, z: 52, yaw: 0 },
+    { x: 0, z: -54, yaw: Math.PI },
+  ],
+  atmo: {
+    sky: { kind: "preetham", turbidity: 7, rayleigh: 1.8, mie: 0.006, mieG: 0.86, elevation: 17, azimuth: 112 },
+    sunColor: 0xffe8b8,
+    sunIntensity: 3.4,
+    hemiSky: 0xaec6f0,
+    hemiGround: 0x8a7a52,
+    hemiIntensity: 0.65,
+    fog: 0xc9b894,
+    fogNear: 40,
+    fogFar: 380,
+    fogDensity: 0.0027,
+    fogFall: 0.046,
+    god: 1,
+    exposure: 0.62,
+    envIntensity: 0.75,
+    tintLo: [0.95, 0.985, 1.05],
+    tintHi: [1.07, 1.0, 0.9],
+    sat: 1.1,
+    contrast: 1.07,
+    vig: 0.24,
+    weather: "dust",
+    weatherAmount: 0.35,
+    wet: 1,
+  },
+  build: (w) => w.buildCompound(),
+};

@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Rajdhani", "Bahnschrift", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #0b0c0a;
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ---------- HUD animations ---------- */
+.hit-marker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  animation: hit-fade 0.28s ease-out forwards;
+}
+.hit-marker i {
+  position: absolute;
+  width: 11px;
+  height: 2px;
+  background: #fff;
+  box-shadow: 0 0 3px #000;
+}
+.hit-marker i:nth-child(1) { transform: translate(-19px, -19px) rotate(45deg); }
+.hit-marker i:nth-child(2) { transform: translate(8px, -19px) rotate(-45deg); }
+.hit-marker i:nth-child(3) { transform: translate(-19px, 17px) rotate(-45deg); }
+.hit-marker i:nth-child(4) { transform: translate(8px, 17px) rotate(45deg); }
+.hit-head i { background: #ff5a3c; }
+.hit-kill i { background: #ff2a2a; width: 15px; height: 3px; }
+@keyframes hit-fade {
+  0% { opacity: 1; transform: scale(0.7); }
+  25% { transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.banner { animation: banner-in 4.2s ease-out forwards; }
+@keyframes banner-in {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(1.12); letter-spacing: 0.5em; }
+  10% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.medal { animation: medal-in 2.2s ease-out forwards; }
+@keyframes medal-in {
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(0.7); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+  22% { transform: translate(-50%, 0) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -10px); }
+}
+
+.feed-in { animation: feed-in 0.25s ease-out; }
+@keyframes feed-in {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.fade-in { animation: fade-in 0.6s ease-out; }
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.4); }
+
+/* ---------- nameplates (DOM overlay projected from 3D) ---------- */
+.plates { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.plate { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; will-change: transform; font-family: var(--font-display); transition: opacity 0.2s; }
+.plate-top { display: flex; align-items: center; gap: 6px; padding: 2px 10px; background: rgba(8, 10, 8, 0.64); border: 1px solid rgba(255, 255, 255, 0.18); border-left: 3px solid #fbbf24; backdrop-filter: blur(3px); text-shadow: 0 1px 3px #000; }
+.plate-name { font-weight: 700; letter-spacing: 0.14em; font-size: 15px; text-transform: uppercase; color: #fff; white-space: nowrap; }
+.plate-chip { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #fbbf24; white-space: nowrap; }
+.plate.ready .plate-top { border-left-color: #34d399; }
+.plate.ready .plate-chip { color: #34d399; }
+.plate.bad .plate-top { border-left-color: #ef4444; }
+.plate.bad .plate-chip { color: #f87171; }
+.plate.enemy .plate-top { border-left-color: #ef4444; }
+.plate-bar { width: 84px; height: 4px; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.2); }
+.plate-fill { height: 100%; background: #4ade80; transition: width 0.15s; }
+
+.menu-in { animation: menu-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes menu-in { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+.menu-item:focus-visible { outline: 1px solid #fbbf24; }
